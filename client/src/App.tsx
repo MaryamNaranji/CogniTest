@@ -9,6 +9,7 @@ import DashboardPage from "@/pages/dashboard";
 import PracticePage from "@/pages/practice";
 import ProfilePage from "@/pages/profile";
 import ChatPage from "@/pages/chat";
+import CheckoutPage from "@/pages/checkout";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/practice" component={PracticePage} />
       <Route path="/profile" component={ProfilePage} />
       <Route path="/chat" component={ChatPage} />
+      <Route path="/checkout" component={CheckoutPage} />
       <Route component={NotFound} />
     </Switch>
   );

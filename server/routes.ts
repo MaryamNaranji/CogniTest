@@ -3,6 +3,13 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
 import { z } from "zod";
+let paypalModule: any = null;
+const paypalEnabled = !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
+if (paypalEnabled) {
+  import("./paypal").then(m => { paypalModule = m; }).catch(e => {
+    console.warn("PayPal module failed to load:", e.message);
+  });
+}
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -13,6 +20,15 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
 
   app.get("/robots.txt", (_req, res) => {
     res.type("text/plain").send(
@@ -303,6 +319,41 @@ Be concise, clear, and supportive. Use analogies when helpful. Always relate ans
       } else {
         res.status(500).json({ error: "Failed to process chat" });
       }
+    }
+  });
+
+  app.get("/paypal/setup", async (req, res) => {
+    if (!paypalModule) return res.status(503).json({ error: "PayPal not configured" });
+    await paypalModule.loadPaypalDefault(req, res);
+  });
+
+  app.post("/paypal/order", async (req, res) => {
+    if (!paypalModule) return res.status(503).json({ error: "PayPal not configured" });
+    await paypalModule.createPaypalOrder(req, res);
+  });
+
+  app.post("/paypal/order/:orderID/capture", async (req, res) => {
+    if (!paypalModule) return res.status(503).json({ error: "PayPal not configured" });
+    await paypalModule.capturePaypalOrder(req, res);
+  });
+
+  app.post("/api/subscriptions", async (req, res) => {
+    try {
+      const schema = z.object({
+        email: z.string().email(),
+        planName: z.string().min(1),
+        amount: z.string().min(1),
+        currency: z.string().default("USD"),
+        paypalOrderId: z.string().min(1),
+        status: z.string().default("completed"),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid subscription data" });
+      const subscription = await storage.createSubscription(parsed.data);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ error: "Failed to record subscription" });
     }
   });
 

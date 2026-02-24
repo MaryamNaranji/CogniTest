@@ -86,4 +86,19 @@ export const insertSessionResponseSchema = createInsertSchema(sessionResponses).
 export type SessionResponse = typeof sessionResponses.$inferSelect;
 export type InsertSessionResponse = z.infer<typeof insertSessionResponseSchema>;
 
+export const subscriptions = pgTable("subscriptions", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  planName: text("plan_name").notNull(),
+  amount: text("amount").notNull(),
+  currency: text("currency").notNull().default("USD"),
+  paypalOrderId: text("paypal_order_id").notNull(),
+  status: text("status").notNull().default("completed"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true });
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+
 export { conversations, messages } from "./models/chat";

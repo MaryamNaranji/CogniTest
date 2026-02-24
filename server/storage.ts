@@ -1,12 +1,13 @@
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import {
-  users, testTypes, questions, practiceSessions, sessionResponses,
+  users, testTypes, questions, practiceSessions, sessionResponses, subscriptions,
   type User, type InsertUser,
   type TestType, type InsertTestType,
   type Question, type InsertQuestion,
   type PracticeSession, type InsertPracticeSession,
   type SessionResponse, type InsertSessionResponse,
+  type Subscription, type InsertSubscription,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -24,6 +25,7 @@ export interface IStorage {
   updatePracticeSession(id: number, data: Partial<PracticeSession>): Promise<PracticeSession | undefined>;
   getPracticeSessionsByTest(testSlug: string): Promise<PracticeSession[]>;
   createSessionResponse(response: InsertSessionResponse): Promise<SessionResponse>;
+  createSubscription(sub: InsertSubscription): Promise<Subscription>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -90,6 +92,11 @@ export class DatabaseStorage implements IStorage {
 
   async createSessionResponse(response: InsertSessionResponse): Promise<SessionResponse> {
     const [created] = await db.insert(sessionResponses).values(response).returning();
+    return created;
+  }
+
+  async createSubscription(sub: InsertSubscription): Promise<Subscription> {
+    const [created] = await db.insert(subscriptions).values(sub).returning();
     return created;
   }
 }
