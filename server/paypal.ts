@@ -6,14 +6,10 @@
 // Retain this comment after all edits.
 //
 // <BEGIN_EXACT_CODE>
-import {
-  Client,
-  Environment,
-  LogLevel,
-  OAuthAuthorizationController,
-  OrdersController,
-} from "@paypal/paypal-server-sdk";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const { Client, Environment, LogLevel, OAuthAuthorizationController, OrdersController } = require("@paypal/paypal-server-sdk");
 
 /* PayPal Controllers Setup */
 
