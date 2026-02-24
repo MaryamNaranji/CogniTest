@@ -393,10 +393,10 @@ export default function LandingPage() {
               <Play className="w-3 h-3 mr-1" /> See It In Action
             </Badge>
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="text-demo-title">
-              How CogniTest Works
+              Discover How CogniTest Prepares You to Succeed
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-              Watch how our AI-powered platform transforms test preparation with cognitive profiling, predictive coaching, and adaptive simulations.
+              Hear directly from our team about what CogniTest is, how to get the most out of the platform, and why thousands of students trust it to boost their test scores.
             </p>
           </div>
 
