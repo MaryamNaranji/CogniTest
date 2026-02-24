@@ -186,10 +186,10 @@ export default function LandingPage() {
             </div>
 
             <div className="hidden md:flex items-center gap-3">
-              <Link href="/dashboard">
+              <Link href="/login">
                 <Button variant="outline" size="sm" data-testid="button-login">Log In</Button>
               </Link>
-              <Link href="/dashboard">
+              <Link href="/signup">
                 <Button size="sm" data-testid="button-get-started">Get Started Free</Button>
               </Link>
             </div>
@@ -213,7 +213,7 @@ export default function LandingPage() {
               <a href="#tests" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Tests</a>
               <a href="#pricing" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
               <a href="#testimonials" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Testimonials</a>
-              <Link href="/dashboard">
+              <Link href="/signup">
                 <Button className="w-full mt-2" size="sm">Get Started Free</Button>
               </Link>
             </div>
@@ -246,7 +246,7 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-              <Link href="/dashboard">
+              <Link href="/signup">
                 <Button size="lg" className="text-base px-8" data-testid="button-start-free-trial">
                   Start Free Trial <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -561,7 +561,7 @@ export default function LandingPage() {
                   ))}
                 </div>
 
-                <Link href={`/checkout?plan=${plan.name.toLowerCase()}`}>
+                <Link href={`/signup?plan=${plan.name.toLowerCase()}`}>
                   <Button
                     className="w-full"
                     variant={plan.popular ? "default" : "outline"}
@@ -587,7 +587,7 @@ export default function LandingPage() {
             Join 50,000+ students who are already using AI-powered cognitive coaching to achieve their dream scores. Start your free trial today.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/dashboard">
+            <Link href="/signup">
               <Button size="lg" variant="secondary" className="text-base px-8" data-testid="button-cta-start">
                 Start Free Trial <ArrowRight className="w-4 h-4 ml-2" />
               </Button>

@@ -1,8 +1,9 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 let paypalModule: any = null;
 const paypalEnabled = !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
 if (paypalEnabled) {
@@ -29,6 +30,128 @@ export async function registerRoutes(
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     next();
   });
+
+  // Auth routes
+  const signupSchema = z.object({
+    email: z.string().email(),
+    name: z.string().min(1).max(100),
+    password: z.string().min(6),
+  });
+
+  const loginSchema = z.object({
+    email: z.string().email(),
+    password: z.string().min(1),
+  });
+
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const parsed = signupSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Please provide a valid email, name, and password (min 6 characters)" });
+
+      const existing = await storage.getUserByEmail(parsed.data.email);
+      if (existing) return res.status(409).json({ error: "An account with this email already exists" });
+
+      const hashedPassword = await bcrypt.hash(parsed.data.password, 10);
+      const user = await storage.createUser({
+        email: parsed.data.email,
+        name: parsed.data.name,
+        password: hashedPassword,
+      });
+
+      req.session.userId = user.id;
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      console.error("Signup error:", error);
+      res.status(500).json({ error: "Failed to create account" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Please provide a valid email and password" });
+
+      const user = await storage.getUserByEmail(parsed.data.email);
+      if (!user) return res.status(401).json({ error: "Invalid email or password" });
+
+      const valid = await bcrypt.compare(parsed.data.password, user.password);
+      if (!valid) return res.status(401).json({ error: "Invalid email or password" });
+
+      req.session.userId = user.id;
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Failed to log in" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) return res.status(500).json({ error: "Failed to log out" });
+      res.clearCookie("connect.sid");
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
+    try {
+      const user = await storage.getUser(req.session.userId);
+      if (!user) return res.status(401).json({ error: "User not found" });
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
+  });
+
+  app.post("/api/auth/activate-subscription", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
+    try {
+      const schema = z.object({
+        planName: z.string().min(1),
+        paypalOrderId: z.string().min(1),
+        amount: z.string().min(1),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid subscription data" });
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user) return res.status(401).json({ error: "User not found" });
+
+      await storage.createSubscription({
+        userId: user.id,
+        email: user.email,
+        planName: parsed.data.planName,
+        amount: parsed.data.amount,
+        currency: "USD",
+        paypalOrderId: parsed.data.paypalOrderId,
+        status: "completed",
+      });
+
+      await storage.updateUser(user.id, {
+        planName: parsed.data.planName,
+        subscriptionStatus: "active",
+      });
+
+      const updated = await storage.getUser(user.id);
+      if (!updated) return res.status(500).json({ error: "Failed to fetch updated user" });
+      const { password: _, ...safeUser } = updated;
+      res.json(safeUser);
+    } catch (error) {
+      console.error("Activate subscription error:", error);
+      res.status(500).json({ error: "Failed to activate subscription" });
+    }
+  });
+
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.session?.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    next();
+  };
 
   app.get("/robots.txt", (_req, res) => {
     res.type("text/plain").send(
@@ -105,7 +228,7 @@ ${pages.map(p => `  <url>
   });
 
   // Practice Sessions
-  app.post("/api/practice-sessions", async (req, res) => {
+  app.post("/api/practice-sessions", requireAuth, async (req, res) => {
     try {
       const parsed = createSessionSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Invalid request: testSlug, section, and mode are required" });
@@ -131,7 +254,7 @@ ${pages.map(p => `  <url>
     }
   });
 
-  app.get("/api/practice-sessions/:testSlug", async (req, res) => {
+  app.get("/api/practice-sessions/:testSlug", requireAuth, async (req, res) => {
     try {
       const sessions = await storage.getPracticeSessionsByTest(req.params.testSlug);
       res.json(sessions);
@@ -140,7 +263,7 @@ ${pages.map(p => `  <url>
     }
   });
 
-  app.post("/api/practice-sessions/:id/respond", async (req, res) => {
+  app.post("/api/practice-sessions/:id/respond", requireAuth, async (req, res) => {
     try {
       const sessionId = parseInt(req.params.id);
       if (isNaN(sessionId)) return res.status(400).json({ error: "Invalid session ID" });
@@ -220,7 +343,7 @@ ${pages.map(p => `  <url>
   });
 
   // AI Coaching
-  app.post("/api/ai/coaching", async (req, res) => {
+  app.post("/api/ai/coaching", requireAuth, async (req, res) => {
     try {
       const { questionContent, options, difficulty, topic, trapType, section } = req.body;
 
@@ -247,7 +370,7 @@ ${pages.map(p => `  <url>
   });
 
   // AI Explanation
-  app.post("/api/ai/explain", async (req, res) => {
+  app.post("/api/ai/explain", requireAuth, async (req, res) => {
     try {
       const { questionContent, options, correctAnswer, selectedAnswer, explanation } = req.body;
 
@@ -274,7 +397,7 @@ ${pages.map(p => `  <url>
   });
 
   // AI Chat
-  app.post("/api/ai/chat", async (req, res) => {
+  app.post("/api/ai/chat", requireAuth, async (req, res) => {
     try {
       const { messages } = req.body;
 

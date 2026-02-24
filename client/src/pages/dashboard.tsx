@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "wouter";
 import { useSEO } from "@/components/seo";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,8 @@ import {
   BarChart3,
   Play,
   Star,
+  LogOut,
+  User,
 } from "lucide-react";
 import type { TestType } from "@shared/schema";
 
@@ -69,6 +72,7 @@ const studyModes = [
 ];
 
 export default function DashboardPage() {
+  const { user, logoutMutation } = useAuth();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const selectedTestSlug = params.get("test");
@@ -249,9 +253,28 @@ export default function DashboardPage() {
               </div>
               <h1 className="text-xl font-bold" data-testid="text-dashboard-title">CogniTest Dashboard</h1>
             </div>
-            <Link href="/">
-              <Button variant="outline" size="sm" data-testid="button-home">Home</Button>
-            </Link>
+            <div className="flex items-center gap-3">
+              {user && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mr-2">
+                  <User className="w-4 h-4" />
+                  <span data-testid="text-user-name">{user.name}</span>
+                  {user.planName && (
+                    <Badge variant="secondary" className="text-xs" data-testid="badge-plan">{user.planName}</Badge>
+                  )}
+                </div>
+              )}
+              <Link href="/">
+                <Button variant="outline" size="sm" data-testid="button-home">Home</Button>
+              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => logoutMutation.mutate()}
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4 mr-1" /> Log Out
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -259,7 +282,7 @@ export default function DashboardPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome */}
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2" data-testid="text-welcome">Welcome to CogniTest</h2>
+          <h2 className="text-2xl font-bold mb-2" data-testid="text-welcome">Welcome{user ? `, ${user.name.split(" ")[0]}` : ""}</h2>
           <p className="text-muted-foreground">Select a test to begin your AI-powered preparation journey.</p>
         </div>
 

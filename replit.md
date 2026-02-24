@@ -15,20 +15,24 @@ CogniTest is a comprehensive AI-powered test preparation platform covering SAT, 
 client/src/
   pages/
     landing.tsx       - Marketing landing page with hero, features, pricing, testimonials, video
-    dashboard.tsx     - Test selection & study mode dashboard
-    practice.tsx      - Practice question interface with AI coaching
-    profile.tsx       - Cognitive profile visualization with error pattern bars
-    chat.tsx          - AI study assistant chat with streaming
+    login.tsx         - User login page
+    signup.tsx        - Multi-step signup: account → plan → payment
+    dashboard.tsx     - Test selection & study mode dashboard (protected)
+    practice.tsx      - Practice question interface with AI coaching (protected)
+    profile.tsx       - Cognitive profile visualization with error pattern bars (protected)
+    chat.tsx          - AI study assistant chat with streaming (protected)
     checkout.tsx      - Secure subscription checkout with PayPal
+  hooks/
+    use-auth.tsx      - Auth context provider + useAuth hook
   components/
     PayPalButton.tsx  - PayPal SDK button component (DO NOT MODIFY)
     seo.tsx           - SEO hook and JSON-LD component
-  App.tsx             - Router setup
+  App.tsx             - Router setup with AuthProvider + ProtectedRoute
   lib/queryClient.ts  - API client and TanStack Query config
 
 server/
-  index.ts            - Express server entry point
-  routes.ts           - All API endpoints + security headers
+  index.ts            - Express server entry point + session middleware
+  routes.ts           - All API endpoints + auth routes + security headers
   paypal.ts           - PayPal SDK integration (DO NOT MODIFY)
   storage.ts          - Database storage interface
   seed.ts             - Seed data for all 5 test types
@@ -40,15 +44,28 @@ shared/
 ```
 
 ## API Endpoints
+
+### Auth (public)
+- `POST /api/auth/signup` - Create account (email, name, password)
+- `POST /api/auth/login` - Login (email, password)
+- `POST /api/auth/logout` - Destroy session
+- `GET /api/auth/me` - Get current user (401 if not logged in)
+- `POST /api/auth/activate-subscription` - Activate plan after PayPal payment (auth required)
+
+### Public
 - `GET /api/test-types` - List all test types
 - `GET /api/test-types/:slug` - Get single test type
 - `GET /api/questions/:testSlug/:section` - Get questions by test and section
+
+### Protected (auth required)
 - `POST /api/practice-sessions` - Create a practice session
 - `GET /api/practice-sessions/:testSlug` - Get sessions for a test
 - `POST /api/practice-sessions/:id/respond` - Submit answer
 - `POST /api/ai/coaching` - Get AI coaching tip
 - `POST /api/ai/explain` - Get AI explanation
 - `POST /api/ai/chat` - Streaming AI chat
+
+### PayPal
 - `GET /paypal/setup` - Get PayPal client token
 - `POST /paypal/order` - Create PayPal order
 - `POST /paypal/order/:orderID/capture` - Capture PayPal payment
@@ -56,6 +73,14 @@ shared/
 
 ## Database Tables
 - users, test_types, questions, practice_sessions, session_responses, subscriptions, conversations, messages
+
+## Authentication System
+- **Session-based auth** using express-session + connect-pg-simple (PostgreSQL session store)
+- **Password hashing** with bcryptjs (10 rounds)
+- **Multi-step signup flow**: Account details → Plan selection → PayPal payment (with skip option)
+- **Protected routes**: Dashboard, Practice, Profile, Chat require login (both frontend and API)
+- **AuthProvider context** wraps the app, useAuth hook for user state
+- SESSION_SECRET required in production (fails fast if missing)
 
 ## Key Features
 - 5 test types with seed questions
@@ -65,6 +90,7 @@ shared/
 - AI explanations after answering
 - Streaming AI chat assistant
 - Session tracking with cognitive profile aggregation
+- User signup/login with subscription payment flow
 
 ## Payment System
 - **PayPal Integration** via Replit PayPal blueprint (server/paypal.ts - DO NOT MODIFY)
@@ -76,9 +102,13 @@ shared/
 
 ## Security
 - Security headers: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, Permissions-Policy
+- Session-based authentication with httpOnly cookies
+- Password hashing with bcryptjs
+- Server-side auth middleware on protected API routes
 - PayPal handles all payment data (PCI DSS compliant) — no card details stored
 - Server-side Zod validation on all inputs
 - Environment secrets never exposed to frontend
+- SESSION_SECRET required in production
 
 ## SEO Optimization
 - **Per-page dynamic titles** via `useSEO` hook (client/src/components/seo.tsx)

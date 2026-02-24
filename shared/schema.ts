@@ -5,12 +5,17 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
   password: text("password").notNull(),
+  planName: text("plan_name"),
+  subscriptionStatus: text("subscription_status").default("none"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
+  email: true,
+  name: true,
   password: true,
 });
 
@@ -88,6 +93,7 @@ export type InsertSessionResponse = z.infer<typeof insertSessionResponseSchema>;
 
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id"),
   email: text("email").notNull(),
   planName: text("plan_name").notNull(),
   amount: text("amount").notNull(),
