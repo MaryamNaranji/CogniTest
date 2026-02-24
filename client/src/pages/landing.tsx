@@ -145,7 +145,7 @@ export default function LandingPage() {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "CogniTest",
-    "url": "/",
+    "url": "https://mycognitest.com",
     "description": "AI-powered test preparation platform with Cognitive Twin technology for SAT, ACT, GRE, MCAT, and TOEFL.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Web",

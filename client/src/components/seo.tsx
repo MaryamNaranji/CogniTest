@@ -44,14 +44,18 @@ export function useSEO({
     setMeta("twitter:title", ogTitle || title);
     setMeta("twitter:description", ogDescription || description);
 
+    const baseUrl = "https://mycognitest.com";
+
     if (canonical) {
+      const fullCanonical = canonical.startsWith("http") ? canonical : `${baseUrl}${canonical}`;
       let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!link) {
         link = document.createElement("link");
         link.setAttribute("rel", "canonical");
         document.head.appendChild(link);
       }
-      link.setAttribute("href", canonical);
+      link.setAttribute("href", fullCanonical);
+      setMeta("og:url", fullCanonical, true);
     }
 
     return () => {
