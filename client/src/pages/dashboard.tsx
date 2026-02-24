@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "wouter";
+import { useSEO } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,15 @@ export default function DashboardPage() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const selectedTestSlug = params.get("test");
+
+  useSEO({
+    title: selectedTestSlug
+      ? `${selectedTestSlug.toUpperCase()} Study Dashboard | CogniTest`
+      : "Test Preparation Dashboard | CogniTest",
+    description: "Choose your test type and study mode. Track your progress with AI-powered cognitive profiling for SAT, ACT, GRE, MCAT, and TOEFL preparation.",
+    keywords: "test dashboard, study modes, SAT practice, ACT practice, GRE practice, MCAT practice, TOEFL practice, adaptive learning",
+    canonical: "/dashboard",
+  });
 
   const { data: testTypes, isLoading } = useQuery<TestType[]>({
     queryKey: ["/api/test-types"],

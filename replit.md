@@ -57,6 +57,15 @@ shared/
 - Streaming AI chat assistant
 - Session tracking with cognitive profile aggregation
 
+## SEO Optimization
+- **Per-page dynamic titles** via `useSEO` hook (client/src/components/seo.tsx)
+- **Meta tags**: description, keywords, Open Graph, Twitter Cards on every page
+- **Structured data**: JSON-LD (WebApplication schema) on landing page
+- **Sitemap**: Auto-generated at `/sitemap.xml` with all pages, priorities, and change frequencies
+- **robots.txt**: Served at `/robots.txt` allowing all crawlers with sitemap reference
+- **Canonical URLs**: Set per page to avoid duplicate content
+- **Semantic HTML**: Proper heading hierarchy, lang attribute, theme-color meta
+
 ## Generated Assets
 - Hero background image
 - 3 student testimonial portraits

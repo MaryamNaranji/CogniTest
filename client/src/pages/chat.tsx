@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "wouter";
+import { useSEO } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +19,13 @@ interface ChatMessage {
 }
 
 export default function ChatPage() {
+  useSEO({
+    title: "AI Study Assistant Chat | CogniTest",
+    description: "Chat with CogniTest's AI study assistant. Get instant help with SAT, ACT, GRE, MCAT, and TOEFL concepts, strategies, and practice problems.",
+    keywords: "AI tutor, study assistant, test prep chat, SAT help, ACT help, GRE help, MCAT help, TOEFL help",
+    canonical: "/chat",
+  });
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",

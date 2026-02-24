@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch, Link } from "wouter";
+import { useSEO } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,13 @@ export default function PracticePage() {
   const testSlug = params.get("test") || "sat";
   const mode = params.get("mode") || "learning";
   const section = params.get("section") || "";
+
+  useSEO({
+    title: `${testSlug.toUpperCase()} ${mode.charAt(0).toUpperCase() + mode.slice(1)} Mode Practice | CogniTest`,
+    description: `Practice ${testSlug.toUpperCase()} questions in ${mode} mode with real-time AI coaching. Get personalized explanations and cognitive error analysis.`,
+    keywords: `${testSlug.toUpperCase()} practice questions, ${mode} mode, AI coaching, test preparation, exam practice`,
+    canonical: "/practice",
+  });
 
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "wouter";
+import { useSEO } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,13 @@ export default function ProfilePage() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const testSlug = params.get("test") || "sat";
+
+  useSEO({
+    title: `${testSlug.toUpperCase()} Cognitive Profile & Error Analysis | CogniTest`,
+    description: `View your cognitive profile for ${testSlug.toUpperCase()} preparation. Analyze error patterns, track progress, and understand your learning strengths and weaknesses.`,
+    keywords: `cognitive profile, error analysis, ${testSlug.toUpperCase()} performance, learning patterns, study analytics`,
+    canonical: "/profile",
+  });
 
   const { data: sessions, isLoading } = useQuery<PracticeSession[]>({
     queryKey: [`/api/practice-sessions/${testSlug}`],

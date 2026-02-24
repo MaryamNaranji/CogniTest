@@ -1,8 +1,9 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useSEO, JsonLd } from "@/components/seo";
 import {
   Brain,
   Target,
@@ -131,6 +132,31 @@ export default function LandingPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
 
+  useSEO({
+    title: "CogniTest - AI-Powered Test Preparation | SAT, ACT, GRE, MCAT, TOEFL",
+    description: "CogniTest uses Cognitive Twin AI technology to learn how you think, predict your mistakes, and adapt every practice session. Prepare for SAT, ACT, GRE, MCAT, and TOEFL with personalized AI coaching.",
+    keywords: "SAT prep, ACT prep, GRE prep, MCAT prep, TOEFL prep, AI test preparation, cognitive twin, adaptive learning, test coaching, exam preparation, study platform, practice tests",
+    ogTitle: "CogniTest - Your AI Brain Twin for Test Mastery",
+    ogDescription: "AI-powered test preparation that learns how you think. Personalized coaching for SAT, ACT, GRE, MCAT, and TOEFL with cognitive profiling and predictive error detection.",
+    canonical: "/",
+  });
+
+  const jsonLdData = useMemo(() => ({
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "CogniTest",
+    "url": "/",
+    "description": "AI-powered test preparation platform with Cognitive Twin technology for SAT, ACT, GRE, MCAT, and TOEFL.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web",
+    "offers": [
+      { "@type": "Offer", "name": "Starter", "price": "29", "priceCurrency": "USD", "description": "1 test type, basic diagnostic, 500 practice questions" },
+      { "@type": "Offer", "name": "Pro", "price": "49", "priceCurrency": "USD", "description": "All 5 test types, full Cognitive Twin, unlimited questions" },
+      { "@type": "Offer", "name": "Elite", "price": "99", "priceCurrency": "USD", "description": "Everything in Pro plus 1-on-1 AI tutoring and score guarantee" },
+    ],
+    "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.9", "reviewCount": "12000", "bestRating": "5" },
+  }), []);
+
   const handlePlayVideo = () => {
     if (videoRef.current) {
       videoRef.current.play();
@@ -140,6 +166,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <JsonLd data={jsonLdData} />
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

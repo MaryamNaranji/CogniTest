@@ -14,6 +14,32 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").send(
+      `User-agent: *\nAllow: /\nSitemap: ${_req.protocol}://${_req.get("host")}/sitemap.xml\n`
+    );
+  });
+
+  app.get("/sitemap.xml", (_req, res) => {
+    const baseUrl = `${_req.protocol}://${_req.get("host")}`;
+    const pages = [
+      { loc: "/", priority: "1.0", changefreq: "weekly" },
+      { loc: "/dashboard", priority: "0.8", changefreq: "weekly" },
+      { loc: "/practice", priority: "0.9", changefreq: "daily" },
+      { loc: "/profile", priority: "0.7", changefreq: "weekly" },
+      { loc: "/chat", priority: "0.8", changefreq: "daily" },
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(p => `  <url>
+    <loc>${baseUrl}${p.loc}</loc>
+    <changefreq>${p.changefreq}</changefreq>
+    <priority>${p.priority}</priority>
+  </url>`).join("\n")}
+</urlset>`;
+    res.type("application/xml").send(xml);
+  });
+
   // Test Types
   app.get("/api/test-types", async (_req, res) => {
     try {
