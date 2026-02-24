@@ -19,12 +19,17 @@ client/src/
     practice.tsx      - Practice question interface with AI coaching
     profile.tsx       - Cognitive profile visualization with error pattern bars
     chat.tsx          - AI study assistant chat with streaming
+    checkout.tsx      - Secure subscription checkout with PayPal
+  components/
+    PayPalButton.tsx  - PayPal SDK button component (DO NOT MODIFY)
+    seo.tsx           - SEO hook and JSON-LD component
   App.tsx             - Router setup
   lib/queryClient.ts  - API client and TanStack Query config
 
 server/
   index.ts            - Express server entry point
-  routes.ts           - All API endpoints
+  routes.ts           - All API endpoints + security headers
+  paypal.ts           - PayPal SDK integration (DO NOT MODIFY)
   storage.ts          - Database storage interface
   seed.ts             - Seed data for all 5 test types
   db.ts               - Database connection
@@ -44,9 +49,13 @@ shared/
 - `POST /api/ai/coaching` - Get AI coaching tip
 - `POST /api/ai/explain` - Get AI explanation
 - `POST /api/ai/chat` - Streaming AI chat
+- `GET /paypal/setup` - Get PayPal client token
+- `POST /paypal/order` - Create PayPal order
+- `POST /paypal/order/:orderID/capture` - Capture PayPal payment
+- `POST /api/subscriptions` - Record subscription after payment
 
 ## Database Tables
-- users, test_types, questions, practice_sessions, session_responses, conversations, messages
+- users, test_types, questions, practice_sessions, session_responses, subscriptions, conversations, messages
 
 ## Key Features
 - 5 test types with seed questions
@@ -56,6 +65,20 @@ shared/
 - AI explanations after answering
 - Streaming AI chat assistant
 - Session tracking with cognitive profile aggregation
+
+## Payment System
+- **PayPal Integration** via Replit PayPal blueprint (server/paypal.ts - DO NOT MODIFY)
+- Supports PayPal, credit/debit cards, Apple Pay, Google Pay (all via PayPal SDK)
+- Checkout page at `/checkout?plan=starter|pro|elite`
+- Subscription records stored in `subscriptions` table
+- PayPal credentials stored as environment secrets (PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET)
+- Graceful degradation when PayPal credentials not configured
+
+## Security
+- Security headers: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, Permissions-Policy
+- PayPal handles all payment data (PCI DSS compliant) — no card details stored
+- Server-side Zod validation on all inputs
+- Environment secrets never exposed to frontend
 
 ## SEO Optimization
 - **Per-page dynamic titles** via `useSEO` hook (client/src/components/seo.tsx)

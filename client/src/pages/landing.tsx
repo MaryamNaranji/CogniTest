@@ -561,7 +561,7 @@ export default function LandingPage() {
                   ))}
                 </div>
 
-                <Link href="/dashboard">
+                <Link href={`/checkout?plan=${plan.name.toLowerCase()}`}>
                   <Button
                     className="w-full"
                     variant={plan.popular ? "default" : "outline"}
