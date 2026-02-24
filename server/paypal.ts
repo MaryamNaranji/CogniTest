@@ -28,9 +28,9 @@ const client = new Client({
   },
   timeout: 0,
   environment:
-                process.env.NODE_ENV === "production"
-                  ? Environment.Production
-                  : Environment.Sandbox,
+                process.env.PAYPAL_MODE === "sandbox"
+                  ? Environment.Sandbox
+                  : Environment.Production,
   logging: {
     logLevel: LogLevel.Info,
     logRequest: {
