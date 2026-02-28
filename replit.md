@@ -83,8 +83,10 @@ shared/
 - SESSION_SECRET required in production (fails fast if missing)
 
 ## Key Features
-- 5 test types with 328+ AI-generated practice questions across all sections
-- AI question generation system (server/generate-questions.ts) for expanding the question bank
+- 5 test types with 700+ stored AI-generated practice questions across all sections
+- Dynamic question generation: AI creates fresh questions on-the-fly for each practice attempt, so students never see the same questions twice
+- AI question generation system (server/generate-questions.ts, server/dynamic-questions.ts) for expanding the question bank
+- Questions closely mirror real test formats (SAT, ACT, GRE, MCAT, TOEFL) in style, difficulty, and content
 - 4 study modes: Learning, Exam, Pressure, Fatigue
 - 8 error pattern categories for cognitive profiling
 - Real-time AI coaching during practice

@@ -214,6 +214,55 @@ ${pages.map(p => `  <url>
     }
   });
 
+  app.post("/api/questions/generate", requireAuth, async (req, res) => {
+    try {
+      const schema = z.object({
+        testSlug: z.string().min(1),
+        section: z.string().min(1),
+        count: z.coerce.number().int().min(1).max(20).default(10),
+        excludeIds: z.array(z.coerce.number()).optional(),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid request" });
+
+      const { testSlug, section, count, excludeIds } = parsed.data;
+      const testType = await storage.getTestTypeBySlug(testSlug);
+      if (!testType) return res.status(404).json({ error: "Test type not found" });
+
+      const existingQuestions = await storage.getQuestionsByTestAndSection(testType.id, section);
+
+      const unusedQuestions = excludeIds
+        ? existingQuestions.filter(q => !excludeIds.includes(q.id))
+        : existingQuestions;
+
+      const shuffled = [...unusedQuestions].sort(() => Math.random() - 0.5);
+
+      if (shuffled.length >= count) {
+        return res.json(shuffled.slice(0, count));
+      }
+
+      const fromDb = shuffled;
+      const needed = count - fromDb.length;
+
+      if (needed > 0) {
+        const { generateDynamicQuestions } = await import("./dynamic-questions");
+        const generated = await generateDynamicQuestions(
+          testSlug,
+          testType.name,
+          section,
+          testType.id,
+          needed
+        );
+        return res.json([...fromDb, ...generated]);
+      }
+
+      res.json(fromDb);
+    } catch (error) {
+      console.error("Error generating questions:", error);
+      res.status(500).json({ error: "Failed to generate questions" });
+    }
+  });
+
   const createSessionSchema = z.object({
     testSlug: z.string().min(1),
     section: z.string().min(1),

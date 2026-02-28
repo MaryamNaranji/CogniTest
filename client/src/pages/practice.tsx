@@ -53,26 +53,61 @@ export default function PracticePage() {
   const [sessionComplete, setSessionComplete] = useState(false);
   const [errorSignatures, setErrorSignatures] = useState<Record<string, number>>({});
 
-  const { data: questions, isLoading: loadingQuestions } = useQuery<Question[]>({
-    queryKey: [`/api/questions/${testSlug}/${encodeURIComponent(section)}`],
-    enabled: !!testSlug && !!section,
-  });
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [generatingMessage, setGeneratingMessage] = useState("");
 
-  const startSessionMutation = useMutation({
-    mutationFn: async () => {
-      if (!section) throw new Error("No section selected");
-      const res = await apiRequest("POST", "/api/practice-sessions", {
-        testSlug,
-        section,
-        mode,
-        totalQuestions: Math.min(questions?.length || 10, 10),
-      });
-      return res.json();
-    },
-    onSuccess: (data) => {
-      setSessionId(data.id);
-    },
-  });
+  const questionCount = 10;
+
+  useEffect(() => {
+    if (!testSlug || !section) return;
+    let cancelled = false;
+
+    async function loadQuestions() {
+      setLoadingQuestions(true);
+      setGeneratingMessage("Preparing your personalized practice questions...");
+      try {
+        const seenKey = `cognitest_seen_${testSlug}_${section}`;
+        const seenIds: number[] = JSON.parse(localStorage.getItem(seenKey) || "[]");
+
+        const res = await apiRequest("POST", "/api/questions/generate", {
+          testSlug,
+          section,
+          count: questionCount,
+          excludeIds: seenIds.slice(-500),
+        });
+        const qs: Question[] = await res.json();
+
+        if (!cancelled && qs.length > 0) {
+          const newSeenIds = [...seenIds, ...qs.map(q => q.id)].slice(-1000);
+          localStorage.setItem(seenKey, JSON.stringify(newSeenIds));
+          setQuestions(qs);
+
+          const sessionRes = await apiRequest("POST", "/api/practice-sessions", {
+            testSlug,
+            section,
+            mode,
+            totalQuestions: qs.length,
+          });
+          const sessionData = await sessionRes.json();
+          setSessionId(sessionData.id);
+        } else if (!cancelled) {
+          setQuestions([]);
+        }
+      } catch (err) {
+        console.error("Failed to load questions:", err);
+        if (!cancelled) setQuestions([]);
+      } finally {
+        if (!cancelled) {
+          setLoadingQuestions(false);
+          setGeneratingMessage("");
+        }
+      }
+    }
+
+    loadQuestions();
+    return () => { cancelled = true; };
+  }, [testSlug, section]);
 
   const submitAnswerMutation = useMutation({
     mutationFn: async (data: { questionId: number; selectedAnswer: number; timeSpent: number }) => {
@@ -80,12 +115,6 @@ export default function PracticePage() {
       return res.json();
     },
   });
-
-  useEffect(() => {
-    if (questions && questions.length > 0 && !sessionId) {
-      startSessionMutation.mutate();
-    }
-  }, [questions]);
 
   useEffect(() => {
     if (showResult || sessionComplete) return;
@@ -165,7 +194,7 @@ export default function PracticePage() {
 
   const handleNext = useCallback(() => {
     if (!questions) return;
-    if (currentIndex + 1 >= Math.min(questions.length, 10)) {
+    if (currentIndex + 1 >= questions.length) {
       setSessionComplete(true);
       return;
     }
@@ -183,11 +212,19 @@ export default function PracticePage() {
   if (loadingQuestions) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <Brain className="w-6 h-6 text-primary" />
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
+            <Brain className="w-8 h-8 text-primary" />
           </div>
-          <p className="text-muted-foreground">Loading questions...</p>
+          <h3 className="text-lg font-semibold mb-2" data-testid="text-loading-title">Generating Fresh Questions</h3>
+          <p className="text-muted-foreground text-sm" data-testid="text-loading-message">
+            {generatingMessage || "Our AI is creating unique, exam-realistic questions just for you. Each attempt features different questions to maximize your preparation."}
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-1">
+            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "0ms" }} />
+            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "150ms" }} />
+            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "300ms" }} />
+          </div>
         </div>
       </div>
     );
