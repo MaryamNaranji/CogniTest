@@ -83,7 +83,8 @@ shared/
 - SESSION_SECRET required in production (fails fast if missing)
 
 ## Key Features
-- 5 test types with seed questions
+- 5 test types with 328+ AI-generated practice questions across all sections
+- AI question generation system (server/generate-questions.ts) for expanding the question bank
 - 4 study modes: Learning, Exam, Pressure, Fatigue
 - 8 error pattern categories for cognitive profiling
 - Real-time AI coaching during practice

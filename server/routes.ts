@@ -481,5 +481,20 @@ Be concise, clear, and supportive. Use analogies when helpful. Always relate ans
     }
   });
 
+  app.post("/api/admin/generate-questions", requireAuth, async (req, res) => {
+    try {
+      const { generateAllQuestions } = await import("./generate-questions");
+      res.json({ status: "started", message: "Question generation in progress. Check server logs for details." });
+      generateAllQuestions().then(result => {
+        console.log("Question generation complete:", result);
+      }).catch(err => {
+        console.error("Question generation failed:", err);
+      });
+    } catch (error) {
+      console.error("Error starting question generation:", error);
+      res.status(500).json({ error: "Failed to start generation" });
+    }
+  });
+
   return httpServer;
 }
