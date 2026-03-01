@@ -21,8 +21,11 @@ import {
   Star,
   LogOut,
   User,
+  FileText,
+  Timer,
 } from "lucide-react";
 import type { TestType } from "@shared/schema";
+import { mockExamConfigs, formatDuration } from "@shared/mockExamConfig";
 
 const testColors: Record<string, string> = {
   sat: "from-blue-500 to-indigo-600",
@@ -215,6 +218,33 @@ export default function DashboardPage() {
             ))}
           </div>
 
+          {/* Full Mock Exam */}
+          {mockExamConfigs[selectedTest.slug] && (
+            <Card className="p-6 bg-gradient-to-r from-indigo-500/5 to-purple-500/10 border-indigo-500/20 mb-6" data-testid="card-mock-exam">
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center">
+                    <FileText className="w-6 h-6 text-indigo-500" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Full Mock Exam</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {mockExamConfigs[selectedTest.slug].totalQuestions} questions · {formatDuration(mockExamConfigs[selectedTest.slug].totalTimeMinutes)} · {mockExamConfigs[selectedTest.slug].sections.length} timed sections — real test conditions
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      100+ unique exams available with AI-generated questions
+                    </p>
+                  </div>
+                </div>
+                <Link href={`/mock-exam?test=${selectedTest.slug}`}>
+                  <Button className="bg-indigo-600 hover:bg-indigo-700" data-testid="button-mock-exam">
+                    <Timer className="w-4 h-4 mr-2" /> Start Mock Exam
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          )}
+
           {/* Quick Start */}
           <Card className="p-6 bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20" data-testid="card-quick-start">
             <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -223,7 +253,7 @@ export default function DashboardPage() {
                   <Play className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">Start a Quick Practice Session</h3>
+                  <h3 className="font-semibold">Quick Practice Session</h3>
                   <p className="text-sm text-muted-foreground">
                     10 AI-selected questions based on your cognitive profile
                   </p>

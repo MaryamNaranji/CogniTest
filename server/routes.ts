@@ -167,6 +167,7 @@ export async function registerRoutes(
       { loc: "/practice", priority: "0.9", changefreq: "daily" },
       { loc: "/profile", priority: "0.7", changefreq: "weekly" },
       { loc: "/chat", priority: "0.8", changefreq: "daily" },
+      { loc: "/mock-exam", priority: "0.9", changefreq: "daily" },
       { loc: "/checkout", priority: "0.7", changefreq: "monthly" },
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -527,6 +528,199 @@ Be concise, clear, and supportive. Use analogies when helpful. Always relate ans
     } catch (error) {
       console.error("Error creating subscription:", error);
       res.status(500).json({ error: "Failed to record subscription" });
+    }
+  });
+
+  app.post("/api/mock-exams", requireAuth, async (req, res) => {
+    try {
+      const schema = z.object({
+        testSlug: z.string().min(1),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid request" });
+
+      const testType = await storage.getTestTypeBySlug(parsed.data.testSlug);
+      if (!testType) return res.status(404).json({ error: "Test type not found" });
+
+      const { getMockExamConfig } = await import("@shared/mockExamConfig");
+      const config = getMockExamConfig(parsed.data.testSlug);
+      if (!config) return res.status(400).json({ error: "No mock exam config for this test" });
+
+      const exam = await storage.createMockExam({
+        userId: req.session.userId!,
+        testTypeId: testType.id,
+        testSlug: parsed.data.testSlug,
+        status: "in_progress",
+        currentSectionIndex: 0,
+        totalQuestions: config.totalQuestions,
+        totalCorrect: 0,
+        totalTimeUsed: 0,
+        sectionResults: [],
+      });
+
+      res.json(exam);
+    } catch (error) {
+      console.error("Error creating mock exam:", error);
+      res.status(500).json({ error: "Failed to create mock exam" });
+    }
+  });
+
+  app.get("/api/mock-exams/:testSlug", requireAuth, async (req, res) => {
+    try {
+      const exams = await storage.getMockExamsByUserAndTest(req.session.userId!, req.params.testSlug);
+      res.json(exams);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch mock exams" });
+    }
+  });
+
+  app.get("/api/mock-exams/:id/detail", requireAuth, async (req, res) => {
+    try {
+      const exam = await storage.getMockExam(parseInt(req.params.id));
+      if (!exam) return res.status(404).json({ error: "Mock exam not found" });
+      if (exam.userId !== req.session.userId) return res.status(403).json({ error: "Not authorized" });
+      res.json(exam);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch mock exam" });
+    }
+  });
+
+  app.post("/api/mock-exams/generate-section", requireAuth, async (req, res) => {
+    try {
+      const schema = z.object({
+        testSlug: z.string().min(1),
+        section: z.string().min(1),
+        count: z.coerce.number().int().min(1).max(80),
+        excludeIds: z.array(z.coerce.number()).optional(),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid request" });
+
+      const { testSlug, section, count, excludeIds } = parsed.data;
+      const testType = await storage.getTestTypeBySlug(testSlug);
+      if (!testType) return res.status(404).json({ error: "Test type not found" });
+
+      const existingQuestions = await storage.getQuestionsByTestAndSection(testType.id, section);
+      const unusedQuestions = excludeIds
+        ? existingQuestions.filter(q => !excludeIds.includes(q.id))
+        : existingQuestions;
+      const shuffled = [...unusedQuestions].sort(() => Math.random() - 0.5);
+
+      if (shuffled.length >= count) {
+        return res.json(shuffled.slice(0, count));
+      }
+
+      const fromDb = shuffled;
+      const needed = count - fromDb.length;
+
+      if (needed > 0) {
+        const { generateDynamicQuestions } = await import("./dynamic-questions");
+        const batchSize = 15;
+        let generated: any[] = [];
+        let remaining = needed;
+        while (remaining > 0) {
+          const batchCount = Math.min(remaining, batchSize);
+          const batch = await generateDynamicQuestions(
+            testSlug, testType.name, section, testType.id, batchCount
+          );
+          generated = [...generated, ...batch];
+          remaining -= batch.length;
+          if (batch.length < batchCount) break;
+        }
+        return res.json([...fromDb, ...generated]);
+      }
+
+      res.json(fromDb);
+    } catch (error) {
+      console.error("Error generating section questions:", error);
+      res.status(500).json({ error: "Failed to generate section questions" });
+    }
+  });
+
+  app.post("/api/mock-exams/:id/respond", requireAuth, async (req, res) => {
+    try {
+      const examId = parseInt(req.params.id);
+      const schema = z.object({
+        questionId: z.coerce.number().int(),
+        selectedAnswer: z.coerce.number().int().min(0).max(3),
+        sectionIndex: z.coerce.number().int(),
+        sectionName: z.string(),
+        timeSpent: z.coerce.number().int(),
+        isCorrect: z.boolean(),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid request" });
+
+      const exam = await storage.getMockExam(examId);
+      if (!exam) return res.status(404).json({ error: "Mock exam not found" });
+      if (exam.userId !== req.session.userId) return res.status(403).json({ error: "Not authorized" });
+
+      await storage.createMockExamResponse({
+        mockExamId: examId,
+        sectionIndex: parsed.data.sectionIndex,
+        sectionName: parsed.data.sectionName,
+        questionId: parsed.data.questionId,
+        selectedAnswer: parsed.data.selectedAnswer,
+        isCorrect: parsed.data.isCorrect,
+        timeSpent: parsed.data.timeSpent,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error saving mock exam response:", error);
+      res.status(500).json({ error: "Failed to save response" });
+    }
+  });
+
+  app.post("/api/mock-exams/:id/complete-section", requireAuth, async (req, res) => {
+    try {
+      const examId = parseInt(req.params.id);
+      const schema = z.object({
+        sectionName: z.string(),
+        correct: z.coerce.number().int(),
+        total: z.coerce.number().int(),
+        timeUsed: z.coerce.number().int(),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid request" });
+
+      const exam = await storage.getMockExam(examId);
+      if (!exam) return res.status(404).json({ error: "Mock exam not found" });
+      if (exam.userId !== req.session.userId) return res.status(403).json({ error: "Not authorized" });
+
+      const currentResults = exam.sectionResults || [];
+      const updatedResults = [...currentResults, parsed.data];
+
+      await storage.updateMockExam(examId, {
+        sectionResults: updatedResults,
+        currentSectionIndex: (exam.currentSectionIndex || 0) + 1,
+        totalCorrect: (exam.totalCorrect || 0) + parsed.data.correct,
+        totalTimeUsed: (exam.totalTimeUsed || 0) + parsed.data.timeUsed,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error completing section:", error);
+      res.status(500).json({ error: "Failed to complete section" });
+    }
+  });
+
+  app.post("/api/mock-exams/:id/complete", requireAuth, async (req, res) => {
+    try {
+      const examId = parseInt(req.params.id);
+      const exam = await storage.getMockExam(examId);
+      if (!exam) return res.status(404).json({ error: "Mock exam not found" });
+      if (exam.userId !== req.session.userId) return res.status(403).json({ error: "Not authorized" });
+
+      const updated = await storage.updateMockExam(examId, {
+        status: "completed",
+        completedAt: new Date(),
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error completing mock exam:", error);
+      res.status(500).json({ error: "Failed to complete mock exam" });
     }
   });
 

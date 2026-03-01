@@ -107,4 +107,44 @@ export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
 export type Subscription = typeof subscriptions.$inferSelect;
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 
+export const mockExams = pgTable("mock_exams", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  testTypeId: integer("test_type_id").notNull(),
+  testSlug: text("test_slug").notNull(),
+  status: text("status").notNull().default("in_progress"),
+  currentSectionIndex: integer("current_section_index").notNull().default(0),
+  totalQuestions: integer("total_questions").notNull(),
+  totalCorrect: integer("total_correct").notNull().default(0),
+  totalTimeUsed: integer("total_time_used").notNull().default(0),
+  sectionResults: jsonb("section_results").$type<Array<{
+    sectionName: string;
+    correct: number;
+    total: number;
+    timeUsed: number;
+  }>>().default([]),
+  startedAt: timestamp("started_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const insertMockExamSchema = createInsertSchema(mockExams).omit({ id: true, startedAt: true });
+export type MockExam = typeof mockExams.$inferSelect;
+export type InsertMockExam = z.infer<typeof insertMockExamSchema>;
+
+export const mockExamResponses = pgTable("mock_exam_responses", {
+  id: serial("id").primaryKey(),
+  mockExamId: integer("mock_exam_id").notNull(),
+  sectionIndex: integer("section_index").notNull(),
+  sectionName: text("section_name").notNull(),
+  questionId: integer("question_id").notNull(),
+  selectedAnswer: integer("selected_answer"),
+  isCorrect: boolean("is_correct"),
+  timeSpent: integer("time_spent"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertMockExamResponseSchema = createInsertSchema(mockExamResponses).omit({ id: true, createdAt: true });
+export type MockExamResponse = typeof mockExamResponses.$inferSelect;
+export type InsertMockExamResponse = z.infer<typeof insertMockExamResponseSchema>;
+
 export { conversations, messages } from "./models/chat";

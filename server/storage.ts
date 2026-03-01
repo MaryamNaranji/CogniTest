@@ -2,12 +2,15 @@ import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import {
   users, testTypes, questions, practiceSessions, sessionResponses, subscriptions,
+  mockExams, mockExamResponses,
   type User, type InsertUser,
   type TestType, type InsertTestType,
   type Question, type InsertQuestion,
   type PracticeSession, type InsertPracticeSession,
   type SessionResponse, type InsertSessionResponse,
   type Subscription, type InsertSubscription,
+  type MockExam, type InsertMockExam,
+  type MockExamResponse, type InsertMockExamResponse,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -27,6 +30,11 @@ export interface IStorage {
   getPracticeSessionsByTest(testSlug: string): Promise<PracticeSession[]>;
   createSessionResponse(response: InsertSessionResponse): Promise<SessionResponse>;
   createSubscription(sub: InsertSubscription): Promise<Subscription>;
+  createMockExam(exam: InsertMockExam): Promise<MockExam>;
+  getMockExam(id: number): Promise<MockExam | undefined>;
+  updateMockExam(id: number, data: Partial<MockExam>): Promise<MockExam | undefined>;
+  getMockExamsByUserAndTest(userId: string, testSlug: string): Promise<MockExam[]>;
+  createMockExamResponse(response: InsertMockExamResponse): Promise<MockExamResponse>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -103,6 +111,32 @@ export class DatabaseStorage implements IStorage {
 
   async createSubscription(sub: InsertSubscription): Promise<Subscription> {
     const [created] = await db.insert(subscriptions).values(sub).returning();
+    return created;
+  }
+
+  async createMockExam(exam: InsertMockExam): Promise<MockExam> {
+    const [created] = await db.insert(mockExams).values(exam).returning();
+    return created;
+  }
+
+  async getMockExam(id: number): Promise<MockExam | undefined> {
+    const [exam] = await db.select().from(mockExams).where(eq(mockExams.id, id));
+    return exam;
+  }
+
+  async updateMockExam(id: number, data: Partial<MockExam>): Promise<MockExam | undefined> {
+    const [updated] = await db.update(mockExams).set(data).where(eq(mockExams.id, id)).returning();
+    return updated;
+  }
+
+  async getMockExamsByUserAndTest(userId: string, testSlug: string): Promise<MockExam[]> {
+    return db.select().from(mockExams).where(
+      and(eq(mockExams.userId, userId), eq(mockExams.testSlug, testSlug))
+    );
+  }
+
+  async createMockExamResponse(response: InsertMockExamResponse): Promise<MockExamResponse> {
+    const [created] = await db.insert(mockExamResponses).values(response).returning();
     return created;
   }
 }

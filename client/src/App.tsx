@@ -10,6 +10,7 @@ import DashboardPage from "@/pages/dashboard";
 import PracticePage from "@/pages/practice";
 import ProfilePage from "@/pages/profile";
 import ChatPage from "@/pages/chat";
+import MockExamPage from "@/pages/mock-exam";
 import CheckoutPage from "@/pages/checkout";
 import LoginPage from "@/pages/login";
 import SignupPage from "@/pages/signup";
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/dashboard">{() => <ProtectedRoute component={DashboardPage} />}</Route>
       <Route path="/practice">{() => <ProtectedRoute component={PracticePage} />}</Route>
+      <Route path="/mock-exam">{() => <ProtectedRoute component={MockExamPage} />}</Route>
       <Route path="/profile">{() => <ProtectedRoute component={ProfilePage} />}</Route>
       <Route path="/chat">{() => <ProtectedRoute component={ChatPage} />}</Route>
       <Route component={NotFound} />

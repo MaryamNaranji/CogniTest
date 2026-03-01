@@ -19,6 +19,7 @@ client/src/
     signup.tsx        - Multi-step signup: account → plan → payment
     dashboard.tsx     - Test selection & study mode dashboard (protected)
     practice.tsx      - Practice question interface with AI coaching (protected)
+    mock-exam.tsx     - Full mock exam with real test conditions (protected)
     profile.tsx       - Cognitive profile visualization with error pattern bars (protected)
     chat.tsx          - AI study assistant chat with streaming (protected)
     checkout.tsx      - Secure subscription checkout with PayPal
@@ -36,10 +37,13 @@ server/
   paypal.ts           - PayPal SDK integration (DO NOT MODIFY)
   storage.ts          - Database storage interface
   seed.ts             - Seed data for all 5 test types
+  dynamic-questions.ts - AI dynamic question generation with test-specific configs
+  generate-questions.ts - Batch question generation scripts
   db.ts               - Database connection
 
 shared/
   schema.ts           - Drizzle schema for all tables
+  mockExamConfig.ts   - Real test specifications for mock exams (sections, question counts, time limits)
   models/chat.ts      - Chat-related tables
 ```
 
@@ -65,6 +69,15 @@ shared/
 - `POST /api/ai/explain` - Get AI explanation
 - `POST /api/ai/chat` - Streaming AI chat
 
+### Mock Exam (auth required)
+- `POST /api/mock-exams` - Create a new mock exam
+- `GET /api/mock-exams/:testSlug` - List mock exams for a test
+- `GET /api/mock-exams/:id/detail` - Get mock exam details
+- `POST /api/mock-exams/generate-section` - Generate questions for a section (up to 80)
+- `POST /api/mock-exams/:id/respond` - Submit answer in mock exam
+- `POST /api/mock-exams/:id/complete-section` - Complete a section with results
+- `POST /api/mock-exams/:id/complete` - Mark mock exam as completed
+
 ### PayPal
 - `GET /paypal/setup` - Get PayPal client token
 - `POST /paypal/order` - Create PayPal order
@@ -72,19 +85,26 @@ shared/
 - `POST /api/subscriptions` - Record subscription after payment
 
 ## Database Tables
-- users, test_types, questions, practice_sessions, session_responses, subscriptions, conversations, messages
+- users, test_types, questions, practice_sessions, session_responses, subscriptions, conversations, messages, mock_exams, mock_exam_responses
 
 ## Authentication System
 - **Session-based auth** using express-session + connect-pg-simple (PostgreSQL session store)
 - **Password hashing** with bcryptjs (10 rounds)
 - **Multi-step signup flow**: Account details → Plan selection → PayPal payment (with skip option)
-- **Protected routes**: Dashboard, Practice, Profile, Chat require login (both frontend and API)
+- **Protected routes**: Dashboard, Practice, Mock Exam, Profile, Chat require login (both frontend and API)
 - **AuthProvider context** wraps the app, useAuth hook for user state
 - SESSION_SECRET required in production (fails fast if missing)
 
 ## Key Features
 - 5 test types with 700+ stored AI-generated practice questions across all sections
-- Dynamic question generation: AI creates fresh questions on-the-fly for each practice attempt, so students never see the same questions twice
+- **Full Mock Exams**: Complete test simulations replicating real test conditions
+  - Real question counts per section (e.g., SAT: 54 R&W + 44 Math = 98 total)
+  - Countdown timers matching real test time limits per section
+  - Auto-submit when time expires
+  - Section breaks mirroring real test schedule
+  - Multi-section flow with section-by-section results
+  - 100+ unique exams via dynamic AI question generation + stored question bank
+- Dynamic question generation: AI creates fresh questions on-the-fly, ensuring unlimited unique exams
 - AI question generation system (server/generate-questions.ts, server/dynamic-questions.ts) for expanding the question bank
 - Questions closely mirror real test formats (SAT, ACT, GRE, MCAT, TOEFL) in style, difficulty, and content
 - 4 study modes: Learning, Exam, Pressure, Fatigue
@@ -94,6 +114,13 @@ shared/
 - Streaming AI chat assistant
 - Session tracking with cognitive profile aggregation
 - User signup/login with subscription payment flow
+
+## Mock Exam Specifications (shared/mockExamConfig.ts)
+- **SAT**: 2 sections (R&W: 54q/64min, Math: 44q/70min), 98 total, 134 min
+- **ACT**: 4 sections (English: 75q/45min, Math: 60q/60min, Reading: 40q/35min, Science: 40q/35min), 215 total, 175 min
+- **GRE**: 3 sections (AW: 2q/30min, Verbal: 27q/41min, Quant: 27q/47min), 56 total, 118 min
+- **MCAT**: 4 sections (Chem/Phys: 59q/95min, CARS: 53q/90min, Bio/Biochem: 59q/95min, Psych/Soc: 59q/95min), 230 total, 375 min
+- **TOEFL**: 4 sections (Reading: 20q/35min, Listening: 28q/36min, Speaking: 4q/16min, Writing: 2q/29min), 54 total, 116 min
 
 ## Payment System
 - **PayPal Integration** via Replit PayPal blueprint (server/paypal.ts - DO NOT MODIFY)
