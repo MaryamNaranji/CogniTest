@@ -14,6 +14,7 @@ import MockExamPage from "@/pages/mock-exam";
 import CheckoutPage from "@/pages/checkout";
 import LoginPage from "@/pages/login";
 import SignupPage from "@/pages/signup";
+import TryPage from "@/pages/try";
 import { Loader2 } from "lucide-react";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -40,6 +41,7 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/login" component={LoginPage} />
       <Route path="/signup" component={SignupPage} />
+      <Route path="/try" component={TryPage} />
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/dashboard">{() => <ProtectedRoute component={DashboardPage} />}</Route>
       <Route path="/practice">{() => <ProtectedRoute component={PracticePage} />}</Route>

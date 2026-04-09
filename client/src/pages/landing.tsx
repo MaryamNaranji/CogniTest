@@ -189,8 +189,8 @@ export default function LandingPage() {
               <Link href="/login">
                 <Button variant="outline" size="sm" data-testid="button-login">Log In</Button>
               </Link>
-              <Link href="/signup">
-                <Button size="sm" data-testid="button-get-started">Get Started Free</Button>
+              <Link href="/try">
+                <Button size="sm" data-testid="button-get-started">Try 5 Free Questions</Button>
               </Link>
             </div>
 
@@ -213,8 +213,8 @@ export default function LandingPage() {
               <a href="#tests" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Tests</a>
               <a href="#pricing" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
               <a href="#testimonials" className="block text-sm py-2" onClick={() => setMobileMenuOpen(false)}>Testimonials</a>
-              <Link href="/signup">
-                <Button className="w-full mt-2" size="sm">Get Started Free</Button>
+              <Link href="/try">
+                <Button className="w-full mt-2" size="sm">Try 5 Free Questions</Button>
               </Link>
             </div>
           </div>
@@ -246,9 +246,9 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-              <Link href="/signup">
+              <Link href="/try">
                 <Button size="lg" className="text-base px-8" data-testid="button-start-free-trial">
-                  Start Free Trial <ArrowRight className="w-4 h-4 ml-2" />
+                  Try 5 Free Questions <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <a href="#demo">
@@ -263,7 +263,7 @@ export default function LandingPage() {
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" /> No credit card required
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" /> 7-day free trial
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" /> No account needed to try
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Cancel anytime
@@ -587,9 +587,14 @@ export default function LandingPage() {
             Join 50,000+ students who are already using AI-powered cognitive coaching to achieve their dream scores. Start your free trial today.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/signup">
+            <Link href="/try">
               <Button size="lg" variant="secondary" className="text-base px-8" data-testid="button-cta-start">
-                Start Free Trial <ArrowRight className="w-4 h-4 ml-2" />
+                Try 5 Free Questions <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
+            <Link href="/signup">
+              <Button size="lg" variant="outline" className="text-base px-8 bg-white/10 hover:bg-white/20 border-white/30 text-white" data-testid="button-cta-signup">
+                Create Account
               </Button>
             </Link>
           </div>
