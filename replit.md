@@ -140,6 +140,28 @@ shared/
 - Environment secrets never exposed to frontend
 - SESSION_SECRET required in production
 
+## Support Center (/support)
+- **Public page** — no login required
+- **Three AI support tiers**:
+  - Tier 1 General Support: account setup, subscriptions, navigation, how-to questions
+  - Tier 2 Technical Support: login failures, payment errors, app bugs, performance issues
+  - Tier 3 Advanced Technical Support: complex bugs, data recovery, escalated cases
+- Each tier opens a streaming AI chat powered by `/api/support/chat` (public POST endpoint, no auth)
+- Tier-specific system prompts guide the AI to handle appropriate issues
+- Contact section: phone **1-571-238-2689**, email **info@n-aitech.com**
+- Mini footer with links to Privacy Policy and Terms of Service
+
+## Legal Pages
+- `/privacy` — Privacy Policy page (public)
+- `/terms` — Terms of Service page (public)
+
+## Footer Links (landing.tsx)
+All footer links are now clickable `<a>` tags:
+- Tests: SAT/ACT/GRE/MCAT/TOEFL Prep → `/#tests`
+- Platform: Features → `/#features`, Pricing → `/#pricing`, Testimonials → `/#testimonials`, Free Trial → `/try`, Sign Up → `/signup`
+- Support: Help Center → `/support`, Contact Us → `/support#contact`, Privacy Policy → `/privacy`, Terms of Service → `/terms`
+- Contact info displayed in footer brand column: 1-571-238-2689 and info@n-aitech.com
+
 ## SEO Optimization
 - **Per-page dynamic titles** via `useSEO` hook (client/src/components/seo.tsx)
 - **Meta tags**: description, keywords, Open Graph, Twitter Cards on every page

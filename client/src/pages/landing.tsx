@@ -612,38 +612,84 @@ export default function LandingPage() {
                 </div>
                 <span className="text-lg font-bold">CogniTest</span>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground mb-4">
                 AI-powered test preparation with Cognitive Twin technology. Prepare smarter, not harder.
               </p>
+              <div className="space-y-1 text-xs text-muted-foreground">
+                <a href="tel:+15712382689" className="flex items-center gap-1.5 hover:text-foreground transition-colors" data-testid="link-footer-phone">
+                  <span>📞</span> 1-571-238-2689
+                </a>
+                <a href="mailto:info@n-aitech.com" className="flex items-center gap-1.5 hover:text-foreground transition-colors" data-testid="link-footer-email">
+                  <span>✉️</span> info@n-aitech.com
+                </a>
+              </div>
             </div>
             <div>
               <h4 className="font-semibold mb-3 text-sm">Tests</h4>
               <div className="space-y-2">
-                {["SAT", "ACT", "GRE", "MCAT", "TOEFL"].map((t) => (
-                  <p key={t} className="text-sm text-muted-foreground">{t} Prep</p>
+                {[
+                  { label: "SAT Prep", href: "/#tests" },
+                  { label: "ACT Prep", href: "/#tests" },
+                  { label: "GRE Prep", href: "/#tests" },
+                  { label: "MCAT Prep", href: "/#tests" },
+                  { label: "TOEFL Prep", href: "/#tests" },
+                ].map(({ label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className="block text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    data-testid={`link-footer-${label.toLowerCase().replace(" ", "-")}`}
+                  >
+                    {label}
+                  </a>
                 ))}
               </div>
             </div>
             <div>
               <h4 className="font-semibold mb-3 text-sm">Platform</h4>
               <div className="space-y-2">
-                {["Features", "Pricing", "Testimonials", "FAQ", "Blog"].map((item) => (
-                  <p key={item} className="text-sm text-muted-foreground">{item}</p>
+                {[
+                  { label: "Features", href: "/#features" },
+                  { label: "Pricing", href: "/#pricing" },
+                  { label: "Testimonials", href: "/#testimonials" },
+                  { label: "Free Trial", href: "/try" },
+                  { label: "Sign Up", href: "/signup" },
+                ].map(({ label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className="block text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    data-testid={`link-footer-${label.toLowerCase().replace(" ", "-")}`}
+                  >
+                    {label}
+                  </a>
                 ))}
               </div>
             </div>
             <div>
               <h4 className="font-semibold mb-3 text-sm">Support</h4>
               <div className="space-y-2">
-                {["Help Center", "Contact Us", "Privacy Policy", "Terms of Service"].map((item) => (
-                  <p key={item} className="text-sm text-muted-foreground">{item}</p>
+                {[
+                  { label: "Help Center", href: "/support" },
+                  { label: "Contact Us", href: "/support#contact" },
+                  { label: "Privacy Policy", href: "/privacy" },
+                  { label: "Terms of Service", href: "/terms" },
+                ].map(({ label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className="block text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    data-testid={`link-footer-${label.toLowerCase().replace(/ /g, "-")}`}
+                  >
+                    {label}
+                  </a>
                 ))}
               </div>
             </div>
           </div>
           <div className="border-t pt-8 text-center">
             <p className="text-sm text-muted-foreground">
-              2026 CogniTest. All rights reserved. Powered by Cognitive Twin AI Technology.
+              © 2026 CogniTest. All rights reserved. Powered by Cognitive Twin AI Technology.
             </p>
           </div>
         </div>

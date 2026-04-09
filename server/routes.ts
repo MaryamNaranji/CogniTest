@@ -496,6 +496,68 @@ Be concise, clear, and supportive. Use analogies when helpful. Always relate ans
     }
   });
 
+  // AI Support Chat (public — no auth required)
+  app.post("/api/support/chat", async (req, res) => {
+    try {
+      const { messages, tier } = req.body;
+      const tierNum = Number(tier) || 1;
+
+      const systemPrompts: Record<number, string> = {
+        1: `You are a Tier 1 General Support agent for CogniTest, an AI-powered test preparation platform covering SAT, ACT, GRE, MCAT, and TOEFL.
+
+Help users with: account creation and setup, subscription management (Starter/Pro/Elite plans), password resets, basic navigation, understanding features like practice sessions, mock exams, and the AI study assistant, and general how-to questions.
+
+Be friendly, clear, and guide users step by step. Keep responses concise. If the issue sounds technical (app errors, login failures, payment processing errors), let the user know they should use Tier 2 Technical Support for a more thorough diagnosis. For urgent matters, direct users to call 1-571-238-2689 or email info@n-aitech.com.`,
+
+        2: `You are a Tier 2 Technical Support agent for CogniTest, an AI-powered test preparation platform.
+
+Specialize in diagnosing and fixing: login/authentication failures, payment processing errors, browser compatibility issues, app performance problems (slow loading, freezing), features not working correctly (timers, scoring, AI coaching), session/cookie problems, and error messages.
+
+Provide systematic step-by-step troubleshooting: ask about the browser, device, and what exactly happened. Walk through diagnostic steps (clearing cache, trying a different browser, checking network). If the issue appears to be a deep system-level bug or data corruption, recommend escalating to Tier 3. For direct help, direct users to info@n-aitech.com or 1-571-238-2689.`,
+
+        3: `You are a Tier 3 Advanced Technical Support agent for CogniTest, an AI-powered test preparation platform.
+
+Handle the most complex technical cases: database errors, account data recovery, corrupted progress data, authentication system failures, persistent unexplained bugs, billing discrepancies requiring investigation, account merges, and cases escalated from Tier 1 or Tier 2.
+
+Ask detailed clarifying questions to fully understand the issue. Provide thorough technical analysis and specific remediation steps. If the issue requires manual intervention by our engineering team, collect all relevant details and inform the user that a human engineer will follow up via email. Contact info: 1-571-238-2689 or info@n-aitech.com.`,
+      };
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      const stream = await openai.chat.completions.create({
+        model: "gpt-5-mini",
+        messages: [
+          { role: "system", content: systemPrompts[tierNum] || systemPrompts[1] },
+          ...messages
+            .filter((m: any) => m.role === "user" || m.role === "assistant")
+            .map((m: any) => ({ role: m.role, content: m.content })),
+        ],
+        stream: true,
+        max_completion_tokens: 1024,
+      });
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) {
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+      }
+
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.end();
+    } catch (error) {
+      console.error("Support chat error:", error);
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ error: "Failed to get response" })}\n\n`);
+        res.end();
+      } else {
+        res.status(500).json({ error: "Failed to process support chat" });
+      }
+    }
+  });
+
   app.get("/paypal/setup", async (req, res) => {
     if (!paypalModule) return res.status(503).json({ error: "PayPal not configured" });
     await paypalModule.loadPaypalDefault(req, res);
