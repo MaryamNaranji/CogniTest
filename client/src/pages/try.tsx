@@ -40,7 +40,7 @@ const testBgColors: Record<string, string> = {
 
 interface Question {
   id: number;
-  questionText: string;
+  content: string;
   options: string[];
   correctAnswer: number;
   explanation?: string;
@@ -72,16 +72,25 @@ export default function TryPage() {
 
   const startTrial = async (test: TestType) => {
     setSelectedTest(test);
-    const section = encodeURIComponent(test.sections[0]);
-    const res = await fetch(`/api/questions/${test.slug}/${section}`);
-    const allQuestions: Question[] = await res.json();
-    const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
-    setQuestions(shuffled.slice(0, FREE_QUESTION_LIMIT));
-    setCurrentIndex(0);
-    setSelectedAnswer(null);
-    setShowAnswer(false);
-    setResults([]);
-    setPhase("answering");
+    try {
+      const section = encodeURIComponent(test.sections[0]);
+      const res = await fetch(`/api/questions/${test.slug}/${section}`);
+      const allQuestions: Question[] = await res.json();
+      if (!Array.isArray(allQuestions) || allQuestions.length === 0) {
+        alert("No questions available for this test yet. Please try another.");
+        return;
+      }
+      const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+      const picked = shuffled.slice(0, Math.min(FREE_QUESTION_LIMIT, shuffled.length));
+      setQuestions(picked);
+      setCurrentIndex(0);
+      setSelectedAnswer(null);
+      setShowAnswer(false);
+      setResults([]);
+      setPhase("answering");
+    } catch {
+      alert("Failed to load questions. Please try again.");
+    }
   };
 
   const handleAnswer = (optionIndex: number) => {
@@ -92,11 +101,13 @@ export default function TryPage() {
 
   const handleNext = () => {
     if (selectedAnswer === null) return;
-    const correct = selectedAnswer === questions[currentIndex].correctAnswer;
+    const q = questions[currentIndex];
+    if (!q) return;
+    const correct = selectedAnswer === q.correctAnswer;
     const newResults = [...results, { correct }];
     setResults(newResults);
 
-    if (currentIndex + 1 >= FREE_QUESTION_LIMIT) {
+    if (currentIndex + 1 >= questions.length) {
       setPhase("complete");
     } else {
       setCurrentIndex((i) => i + 1);
@@ -199,7 +210,10 @@ export default function TryPage() {
 
   if (phase === "answering" && questions.length > 0) {
     const q = questions[currentIndex];
-    const progress = ((currentIndex) / FREE_QUESTION_LIMIT) * 100;
+    const totalQ = questions.length;
+    const progress = (currentIndex / totalQ) * 100;
+
+    if (!q) return null;
 
     return (
       <div className="min-h-screen bg-background">
@@ -215,7 +229,7 @@ export default function TryPage() {
               <span className="font-semibold text-sm">{selectedTest!.name} — Free Trial</span>
             </div>
             <Badge variant="outline" className="text-xs" data-testid="badge-question-count">
-              {currentIndex + 1} / {FREE_QUESTION_LIMIT}
+              {currentIndex + 1} / {totalQ}
             </Badge>
           </div>
           <div className="max-w-3xl mx-auto px-4 pb-3">
@@ -230,7 +244,7 @@ export default function TryPage() {
           </div>
 
           <Card className="p-6 mb-6" data-testid="card-question">
-            <p className="text-base leading-relaxed font-medium" data-testid="text-question">{q.questionText}</p>
+            <p className="text-base leading-relaxed font-medium" data-testid="text-question">{q.content}</p>
           </Card>
 
           <div className="space-y-3 mb-6">
@@ -292,7 +306,7 @@ export default function TryPage() {
             </Button>
           ) : (
             <Button className="w-full" onClick={handleNext} data-testid="button-next">
-              {currentIndex + 1 < FREE_QUESTION_LIMIT ? (
+              {currentIndex + 1 < questions.length ? (
                 <>Next Question <ChevronRight className="w-4 h-4 ml-1" /></>
               ) : (
                 <>See My Results <Trophy className="w-4 h-4 ml-1" /></>
