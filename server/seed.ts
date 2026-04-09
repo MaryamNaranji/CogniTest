@@ -147,6 +147,38 @@ const sampleQuestions: Record<string, Array<{
       trapType: "elimination_failure",
       timeEstimate: 45,
     },
+    {
+      section: "Reading & Writing",
+      content: "The following sentence contains a punctuation error. Choose the option that corrects it:\n\n'Scientists have discovered three new species of deep-sea fish; all of them, possess bioluminescent organs that produce light in complete darkness.'",
+      options: [
+        "Scientists have discovered three new species of deep-sea fish, all of them possess bioluminescent organs that produce light in complete darkness.",
+        "Scientists have discovered three new species of deep-sea fish; all of them possess bioluminescent organs that produce light in complete darkness.",
+        "Scientists have discovered three new species of deep-sea fish: all of them, possess bioluminescent organs that produce light in complete darkness.",
+        "Scientists have discovered three new species of deep-sea fish — all of them, possess bioluminescent organs that produce light in complete darkness."
+      ],
+      correctAnswer: 1,
+      explanation: "The comma after 'them' is unnecessary and incorrectly separates the subject ('all of them') from its verb ('possess'). The semicolon correctly joins two related independent clauses, and removing the errant comma gives the second clause a clean subject-verb structure.",
+      difficulty: "medium",
+      topic: "Grammar & Punctuation",
+      trapType: "elimination_failure",
+      timeEstimate: 60,
+    },
+    {
+      section: "Reading & Writing",
+      content: "Read the passage excerpt and answer the question:\n\n'Urban gardens have proliferated across many cities, transforming vacant lots into vibrant green spaces. Proponents argue these gardens improve mental health, reduce urban heat, and strengthen community bonds. Critics, however, contend that the land could be better used for affordable housing.'\n\nWhich of the following best describes the author's perspective on urban gardens?",
+      options: [
+        "The author strongly advocates for urban gardens over affordable housing.",
+        "The author presents a balanced view by acknowledging both benefits and criticisms.",
+        "The author believes critics are wrong to oppose urban gardens.",
+        "The author thinks urban gardens are harmful to community development."
+      ],
+      correctAnswer: 1,
+      explanation: "The passage presents both sides: proponents' claims (mental health, heat reduction, community bonds) and critics' objections (land for housing). The word 'however' signals a contrast without the author siding with either position, indicating a balanced, neutral perspective.",
+      difficulty: "easy",
+      topic: "Reading Comprehension",
+      trapType: "misread",
+      timeEstimate: 75,
+    },
   ],
   act: [
     {
