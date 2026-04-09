@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation, useSearch, Link } from "wouter";
 import { useSEO } from "@/components/seo";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,8 @@ import {
   Timer,
   Trophy,
   Pause,
+  Lock,
+  Star,
 } from "lucide-react";
 import type { Question } from "@shared/schema";
 import { type MockExamConfig, type MockExamSection, formatDuration, mockExamConfigs } from "@shared/mockExamConfig";
@@ -51,6 +54,9 @@ export default function MockExamPage() {
     keywords: `${testSlug.toUpperCase()} mock exam, full length practice test, timed exam simulation`,
     canonical: "/mock-exam",
   });
+
+  const { user } = useAuth();
+  const isSubscribed = user?.subscriptionStatus === "active";
 
   const [phase, setPhase] = useState<ExamPhase>("overview");
   const [examId, setExamId] = useState<number | null>(null);
@@ -286,6 +292,64 @@ export default function MockExamPage() {
             <Button data-testid="button-back-dashboard">Back to Dashboard</Button>
           </Link>
         </Card>
+      </div>
+    );
+  }
+
+  if (phase === "overview" && !isSubscribed) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-card/50">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <div className="flex items-center gap-3">
+              <Link href={`/dashboard?test=${testSlug}`}>
+                <Button variant="ghost" size="icon" data-testid="button-back">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-xl font-bold">{config.testName} Full Mock Exam</h1>
+                <p className="text-sm text-muted-foreground">Subscribers only</p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div className="max-w-2xl mx-auto px-4 py-12">
+          <Card className="p-8 text-center" data-testid="card-mock-exam-paywall">
+            <div className="w-20 h-20 rounded-2xl bg-indigo-500/10 flex items-center justify-center mx-auto mb-6">
+              <Lock className="w-10 h-10 text-indigo-500" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">Full Mock Exams Require a Subscription</h2>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              You're on the free trial which includes 5 sample questions per session. Subscribe to unlock full-length {config.testName} mock exams with real test conditions.
+            </p>
+            <div className="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-xl p-6 mb-6 text-left">
+              <div className="flex items-center gap-2 mb-3">
+                <FileText className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold">{config.testName} Full Mock Exam Includes:</h3>
+              </div>
+              <ul className="space-y-2 text-sm text-muted-foreground mb-4">
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {config.totalQuestions} questions across {config.sections.length} timed sections</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Real {config.testName} timing: {formatDuration(config.totalTimeMinutes)} total</li>
+                {config.sections.map((s, i) => (
+                  <li key={i} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {s.name}: {s.questionCount} questions / {formatDuration(s.timeMinutes)}</li>
+                ))}
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> 100+ unique exams with AI-generated questions</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Auto-submit when time expires — true test pressure</li>
+              </ul>
+              <Link href="/checkout?plan=starter">
+                <Button className="w-full" size="lg" data-testid="button-upgrade-mock-exam">
+                  <Star className="w-4 h-4 mr-2" /> Subscribe to Unlock — From $19.99/mo
+                </Button>
+              </Link>
+            </div>
+            <Link href={`/practice?test=${testSlug}&mode=learning&section=${encodeURIComponent(config.sections[0].name)}`}>
+              <Button variant="ghost" size="sm" data-testid="button-try-sample">
+                Try 5 Free Sample Questions Instead
+              </Button>
+            </Link>
+          </Card>
+        </div>
       </div>
     );
   }

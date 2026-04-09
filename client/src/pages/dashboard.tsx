@@ -23,6 +23,9 @@ import {
   User,
   FileText,
   Timer,
+  Lock,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import type { TestType } from "@shared/schema";
 import { mockExamConfigs, formatDuration } from "@shared/mockExamConfig";
@@ -204,6 +207,28 @@ export default function DashboardPage() {
             </Card>
           </div>
 
+          {/* Free Trial Banner */}
+          {!user?.subscriptionStatus || user.subscriptionStatus !== "active" ? (
+            <Card className="p-5 mb-6 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20" data-testid="card-free-trial-banner">
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-semibold text-amber-700 dark:text-amber-400">Free Trial — 5 Sample Questions per Session</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      You're on the free trial. Each practice session includes 5 AI-generated questions. Subscribe to unlock unlimited sessions, full mock exams, and AI coaching.
+                    </p>
+                  </div>
+                </div>
+                <Link href="/checkout?plan=starter">
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 flex-shrink-0" data-testid="button-upgrade-trial">
+                    <Star className="w-4 h-4 mr-1" /> Upgrade Now
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          ) : null}
+
           {/* Study Modes */}
           <h2 className="text-lg font-semibold mb-4">Choose Your Study Mode</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -220,14 +245,23 @@ export default function DashboardPage() {
 
           {/* Full Mock Exam */}
           {mockExamConfigs[selectedTest.slug] && (
-            <Card className="p-6 bg-gradient-to-r from-indigo-500/5 to-purple-500/10 border-indigo-500/20 mb-6" data-testid="card-mock-exam">
+            <Card className={`p-6 mb-6 ${user?.subscriptionStatus === "active" ? "bg-gradient-to-r from-indigo-500/5 to-purple-500/10 border-indigo-500/20" : "border-dashed opacity-80"}`} data-testid="card-mock-exam">
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center">
-                    <FileText className="w-6 h-6 text-indigo-500" />
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${user?.subscriptionStatus === "active" ? "bg-indigo-500/10" : "bg-muted"}`}>
+                    {user?.subscriptionStatus === "active" ? (
+                      <FileText className="w-6 h-6 text-indigo-500" />
+                    ) : (
+                      <Lock className="w-6 h-6 text-muted-foreground" />
+                    )}
                   </div>
                   <div>
-                    <h3 className="font-semibold">Full Mock Exam</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold">Full Mock Exam</h3>
+                      {user?.subscriptionStatus !== "active" && (
+                        <Badge variant="secondary" className="text-xs">Subscribers Only</Badge>
+                      )}
+                    </div>
                     <p className="text-sm text-muted-foreground">
                       {mockExamConfigs[selectedTest.slug].totalQuestions} questions · {formatDuration(mockExamConfigs[selectedTest.slug].totalTimeMinutes)} · {mockExamConfigs[selectedTest.slug].sections.length} timed sections — real test conditions
                     </p>
@@ -236,11 +270,19 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 </div>
-                <Link href={`/mock-exam?test=${selectedTest.slug}`}>
-                  <Button className="bg-indigo-600 hover:bg-indigo-700" data-testid="button-mock-exam">
-                    <Timer className="w-4 h-4 mr-2" /> Start Mock Exam
-                  </Button>
-                </Link>
+                {user?.subscriptionStatus === "active" ? (
+                  <Link href={`/mock-exam?test=${selectedTest.slug}`}>
+                    <Button className="bg-indigo-600 hover:bg-indigo-700" data-testid="button-mock-exam">
+                      <Timer className="w-4 h-4 mr-2" /> Start Mock Exam
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link href="/checkout?plan=starter">
+                    <Button variant="outline" data-testid="button-mock-exam-upgrade">
+                      <Star className="w-4 h-4 mr-2" /> Upgrade to Access
+                    </Button>
+                  </Link>
+                )}
               </div>
             </Card>
           )}
@@ -311,10 +353,32 @@ export default function DashboardPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2" data-testid="text-welcome">Welcome{user ? `, ${user.name.split(" ")[0]}` : ""}</h2>
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold mb-1" data-testid="text-welcome">Welcome{user ? `, ${user.name.split(" ")[0]}` : ""}</h2>
           <p className="text-muted-foreground">Select a test to begin your AI-powered preparation journey.</p>
         </div>
+
+        {/* Free Trial Banner on Home */}
+        {(!user?.subscriptionStatus || user.subscriptionStatus !== "active") && (
+          <Card className="p-5 mb-8 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20" data-testid="card-home-trial-banner">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-start gap-3">
+                <Sparkles className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-amber-700 dark:text-amber-400">You're on the Free Trial</p>
+                  <p className="text-sm text-muted-foreground">
+                    Try 5 free sample questions on any test. Subscribe to unlock unlimited sessions, full mock exams, and AI coaching for all 5 tests.
+                  </p>
+                </div>
+              </div>
+              <Link href="/checkout?plan=starter">
+                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 flex-shrink-0" data-testid="button-upgrade-home">
+                  <Star className="w-4 h-4 mr-1" /> Upgrade — From $19.99/mo
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        )}
 
         {/* Test Selection */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

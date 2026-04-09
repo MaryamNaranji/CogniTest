@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch, Link } from "wouter";
 import { useSEO } from "@/components/seo";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,16 +23,22 @@ import {
   BarChart3,
   Zap,
   BookOpen,
+  Lock,
+  Star,
+  Sparkles,
 } from "lucide-react";
 import type { Question, PracticeSession } from "@shared/schema";
 
 export default function PracticePage() {
+  const { user } = useAuth();
   const [, setLocation] = useLocation();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const testSlug = params.get("test") || "sat";
   const mode = params.get("mode") || "learning";
   const section = params.get("section") || "";
+
+  const isSubscribed = user?.subscriptionStatus === "active";
 
   useSEO({
     title: `${testSlug.toUpperCase()} ${mode.charAt(0).toUpperCase() + mode.slice(1)} Mode Practice | CogniTest`,
@@ -57,7 +64,7 @@ export default function PracticePage() {
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [generatingMessage, setGeneratingMessage] = useState("");
 
-  const questionCount = 10;
+  const questionCount = isSubscribed ? 10 : 5;
 
   useEffect(() => {
     if (!testSlug || !section) return;
@@ -250,6 +257,78 @@ export default function PracticePage() {
     const topErrors = Object.entries(errorSignatures)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 3);
+
+    if (!isSubscribed) {
+      return (
+        <div className="min-h-screen bg-background">
+          <div className="max-w-2xl mx-auto px-4 py-12">
+            <Card className="p-8 text-center" data-testid="card-trial-complete">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                {accuracy >= 70 ? (
+                  <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                ) : (
+                  <Target className="w-8 h-8 text-amber-500" />
+                )}
+              </div>
+
+              <Badge className="mb-4 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800" data-testid="badge-trial">
+                Free Trial Complete
+              </Badge>
+
+              <h2 className="text-2xl font-bold mb-2" data-testid="text-trial-complete">You've completed your 5 free sample questions!</h2>
+              <p className="text-muted-foreground mb-6">
+                You scored {results.correct}/{results.total} ({accuracy}%). Great start!
+                Subscribe to unlock unlimited practice, all study modes, full mock exams, and AI coaching.
+              </p>
+
+              <div className="grid grid-cols-2 gap-4 mb-8">
+                <div className="p-4 rounded-lg bg-muted/50">
+                  <p className="text-2xl font-bold">{results.correct}/{results.total}</p>
+                  <p className="text-xs text-muted-foreground">Correct</p>
+                </div>
+                <div className="p-4 rounded-lg bg-muted/50">
+                  <p className="text-2xl font-bold">{accuracy}%</p>
+                  <p className="text-xs text-muted-foreground">Accuracy</p>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-xl p-6 mb-6 text-left">
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  <h3 className="font-semibold">Unlock Full Access</h3>
+                </div>
+                <ul className="space-y-2 text-sm text-muted-foreground mb-4">
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Unlimited practice questions per session (10 at a time)</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Full-length mock exams replicating real test conditions</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> AI coaching tips before every question</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Detailed AI explanations after every answer</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Cognitive error profile and adaptive recommendations</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" /> All 5 test types: SAT, ACT, GRE, MCAT, TOEFL</li>
+                </ul>
+                <Link href="/checkout?plan=starter">
+                  <Button className="w-full" size="lg" data-testid="button-upgrade-now">
+                    <Star className="w-4 h-4 mr-2" /> Upgrade Now — Start from $19.99/mo
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Link href={`/practice?test=${testSlug}&mode=${mode}&section=${section}`}>
+                  <Button variant="outline" size="sm" data-testid="button-retry-trial">
+                    <RotateCcw className="w-4 h-4 mr-2" /> Try Another 5 Questions
+                  </Button>
+                </Link>
+                <Link href={`/dashboard?test=${testSlug}`}>
+                  <Button variant="ghost" size="sm" data-testid="button-back-to-dashboard">
+                    Back to Dashboard
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="min-h-screen bg-background">
